@@ -363,7 +363,7 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
         {/* ------------------------------------------------------------------ */}
         {/* Barra lateral                                                      */}
         {/* ------------------------------------------------------------------ */}
-        <aside className="no-print flex flex-col gap-4 lg:sticky lg:top-20" aria-label="Acciones del análisis">
+        <aside className="no-print flex min-w-0 flex-col gap-4 lg:sticky lg:top-20" aria-label="Acciones del análisis">
           <Panel className="pb-2">
             <PanelTitle>Exportar</PanelTitle>
             <div className="px-1.5">
@@ -401,7 +401,7 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
           <Panel className="pb-3">
             <PanelTitle>Detalles</PanelTitle>
             <dl className="grid gap-2 px-4 text-sm">
-              <Detail label="Archivo" value={d.fileName} />
+              <Detail label="Archivo" value={d.fileName} wrap />
               <Detail label="Formato" value={`${FILE_TYPE_LABEL[d.fileType]} · ${formatBytes(d.sizeBytes)}`} />
               <Detail label="Extensión" value={extent} />
               <Detail label="Idioma" value={a.language} />
@@ -419,11 +419,11 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ label, value, wrap = false }: { label: string; value: string; wrap?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="truncate text-right font-medium text-foreground" title={value}>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn("min-w-0 text-right font-medium text-foreground", wrap ? "break-all" : "truncate")} title={value}>
         {value}
       </dd>
     </div>
