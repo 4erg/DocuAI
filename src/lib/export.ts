@@ -1,5 +1,6 @@
 import type { AnalysisResponse } from "@/types/analysis";
 import { FILE_TYPE_LABEL, formatBytes } from "./formats";
+import { MODE_INFO } from "./modes";
 
 /** Escapa caracteres con significado en Markdown para evitar inyección de formato/enlaces. */
 function md(s: string): string {
@@ -13,12 +14,24 @@ export function analysisToMarkdown(r: AnalysisResponse): string {
   out.push(`# ${md(a.title)}`, "");
   out.push(`- **Archivo:** ${md(d.fileName)} (${FILE_TYPE_LABEL[d.fileType]}, ${formatBytes(d.sizeBytes)})`);
   out.push(`- **Tipo de documento:** ${md(a.documentType)}`);
+  out.push(`- **Modo de análisis:** ${MODE_INFO[r.meta.mode]?.label ?? r.meta.mode}`);
   if (a.topic) out.push(`- **Tema central:** ${md(a.topic)}`);
   out.push(`- **Generado:** ${new Date(r.meta.generatedAt).toLocaleString("es")} · Modelo: ${md(r.meta.model)}${r.meta.mock ? " (SIMULADO)" : ""}`, "");
 
   out.push("## Resumen ejecutivo", "", md(a.executiveSummary), "");
   out.push("## Resumen", "", md(a.summary), "");
   if (a.keyPoints.length) out.push("## Puntos clave", "", ...a.keyPoints.map((p) => `- ${md(p)}`), "");
+
+  if (a.actionItems.length) {
+    out.push("## Tareas y acciones", "");
+    for (const t of a.actionItems) {
+      const meta = [`prioridad ${t.priority}`, t.owner ? `responsable: ${md(t.owner)}` : "", t.deadline ? `plazo: ${md(t.deadline)}` : "", t.source ? md(t.source) : ""]
+        .filter(Boolean)
+        .join(" · ");
+      out.push(`- [ ] ${md(t.task)} _(${meta})_`);
+    }
+    out.push("");
+  }
 
   if (a.metrics.length) {
     out.push("## Indicadores", "", "| Indicador | Valor | Descripción | Fuente |", "|---|---|---|---|");

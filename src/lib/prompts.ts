@@ -1,3 +1,4 @@
+import type { AnalysisMode } from "./modes";
 import { LIMITS } from "./schema";
 
 /**
@@ -28,10 +29,29 @@ ESTADÍSTICAS Y GRÁFICOS:
 - Solo si no hay datasets y el texto contiene cifras comparables explícitas, crea un gráfico con datasetId=null, labels y series con valores copiados literalmente del documento.
 - Tipos: "bar" (comparar categorías), "line" o "area" (evolución temporal), "pie" (composición de un total, máximo 6 partes, valores positivos).
 
+TAREAS Y ACCIONES (actionItems):
+- Solo acciones, compromisos, obligaciones, plazos o pasos explícitos en el documento. "owner" y "deadline" solo si el documento los indica; si no, null.
+- "priority": "alta" si hay urgencia, plazo corto u obligación crítica; "media" por defecto; "baja" si es opcional.
+- Si el documento no contiene acciones, devuelve actionItems=[].
+
 LÍMITES DE EXTENSIÓN:
-- keyPoints: máximo ${LIMITS.keyPoints}. findings: máximo ${LIMITS.findings}. insights: máximo ${LIMITS.insights}. conclusions: máximo ${LIMITS.conclusions}.
+- actionItems: máximo ${LIMITS.actionItems}. keyPoints: máximo ${LIMITS.keyPoints}. findings: máximo ${LIMITS.findings}. insights: máximo ${LIMITS.insights}. conclusions: máximo ${LIMITS.conclusions}.
 - summary: 1-3 párrafos. executiveSummary: 2-4 oraciones orientadas a la toma de decisiones.
 - insights.type: "positive", "negative", "neutral" o "warning".`;
+
+const MODE_INSTRUCTIONS: Record<AnalysisMode, string> = {
+  auto: `MODO: AUTOMÁTICO. Identifica el tipo de documento (informe, contrato, manual, acta, presentación, datos, etc.) y adapta el análisis: completa todas las secciones que el contenido justifique y deja vacías las que no aplican.`,
+  summary: `MODO: SOLO RESUMEN. Prioriza un resumen claro y fiel (summary de 2-4 párrafos), executiveSummary breve y keyPoints. Devuelve findings=[], metrics=[], insights=[], charts=[], actionItems=[] y hasStatistics=false.`,
+  executive: `MODO: RESUMEN EJECUTIVO. Escribe para la alta dirección: executiveSummary de 3-5 oraciones con lo esencial para decidir; keyPoints como decisiones o mensajes clave; insights centrados en riesgos (warning/negative) y oportunidades (positive); metrics solo con las 3-4 cifras más importantes; conclusions como recomendaciones accionables; actionItems con las decisiones o pasos pendientes. Devuelve findings=[] y charts=[]. summary breve (1 párrafo).`,
+  data: `MODO: DATOS Y ESTADÍSTICAS. Céntrate en la información cuantitativa: metrics, charts (prefiere datasets calculados), insights sobre tendencias, variaciones y valores atípicos. summary breve (1 párrafo). Devuelve findings=[] y actionItems=[]. Si el documento no contiene datos cuantitativos, indícalo en limitations y marca informationSufficient=false.`,
+  actions: `MODO: TAREAS Y ACCIONES. Extrae todas las tareas, compromisos, obligaciones, procedimientos y plazos en actionItems, en el orden en que deben ejecutarse. keyPoints con requisitos o condiciones importantes; summary breve (1 párrafo). Devuelve findings=[], metrics=[], insights=[], charts=[] y hasStatistics=false. Si no hay acciones, indícalo en limitations.`,
+};
+
+export function buildInstructions(mode: AnalysisMode): string {
+  return `${SYSTEM_PROMPT}
+
+${MODE_INSTRUCTIONS[mode]}`;
+}
 
 export function buildUserMessage(documentContent: string, extraNotes: string[]): string {
   const notes = extraNotes.length ? `\nNotas del sistema sobre la extracción:\n${extraNotes.map((n) => `- ${n}`).join("\n")}\n` : "";

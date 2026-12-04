@@ -58,6 +58,18 @@ export function generateMockAnalysis(doc: ExtractedDocument, stats: StatsBundle 
     source: d.source,
   }));
 
+  // Acciones: oraciones con verbos de obligación o acuerdo.
+  const actionItems: RawAnalysis["actionItems"] = sentences
+    .filter((s) => /(^|\s)(debe|deberá|deben|se acordó|acordó|priorizar|responder|enviar|solicitar|realizar|implementar|plazo)(\s|$)/i.test(s))
+    .slice(0, 6)
+    .map((s) => ({
+      task: s.slice(0, 220),
+      owner: null,
+      deadline: /\d+\s*(horas|días|semanas)|\d{1,2} de [a-záéíóú]+( de \d{4})?/i.exec(s)?.[0] ?? null,
+      priority: /urgente|inmediat|24 horas|priorizar/i.test(s) ? ("alta" as const) : ("media" as const),
+      source: null,
+    }));
+
   const hasData = metrics.length > 0;
   const summaryBase = sentences.slice(0, 3).join(" ").slice(0, 900);
   const raw: RawAnalysis = {
@@ -82,6 +94,7 @@ export function generateMockAnalysis(doc: ExtractedDocument, stats: StatsBundle 
       ? insights
       : [{ title: "Análisis simulado", description: "Activa la integración con OpenAI para obtener insights reales.", type: "neutral", source: null }],
     charts,
+    actionItems,
     conclusions: ["[SIMULADO] Este resultado demuestra el flujo completo sin consumir la API de OpenAI."],
     limitations: ["Modo simulado activo: el contenido fue generado localmente sin inteligencia artificial."],
     informationSufficient: true,

@@ -4,6 +4,7 @@ import { getConfig } from "./config";
 import { buildDocumentContent } from "./content";
 import { AppError } from "./errors";
 import { generateMockAnalysis } from "./mock";
+import { DEFAULT_MODE, type AnalysisMode } from "./modes";
 import { callOpenAI, type AiCallResult } from "./openai";
 import { extractDocument, isEmptyDocument } from "./parsers";
 import { extractNumbers, postprocessAnalysis } from "./postprocess";
@@ -15,11 +16,12 @@ import { validateFile } from "./validation";
 export interface RunAnalysisOptions {
   fileName: string;
   buffer: Buffer;
+  mode?: AnalysisMode;
   onStage?: (stage: AnalysisStage) => void;
   signal?: AbortSignal;
 }
 
-export async function runAnalysis({ fileName, buffer, onStage, signal }: RunAnalysisOptions): Promise<AnalysisResponse> {
+export async function runAnalysis({ fileName, buffer, mode = DEFAULT_MODE, onStage, signal }: RunAnalysisOptions): Promise<AnalysisResponse> {
   const started = Date.now();
   const cfg = getConfig();
   const stage = (s: AnalysisStage) => onStage?.(s);
@@ -34,7 +36,7 @@ export async function runAnalysis({ fileName, buffer, onStage, signal }: RunAnal
   });
 
   // Caché por contenido: evita pagar dos veces el mismo análisis.
-  const cacheKey = `${hashBuffer(buffer)}:${cfg.openaiModel}:${cfg.mockAi ? "mock" : "real"}`;
+  const cacheKey = `${hashBuffer(buffer)}:${mode}:${cfg.openaiModel}:${cfg.mockAi ? "mock" : "real"}`;
   const cached = getCached<AnalysisResponse>(cacheKey);
   if (cached) {
     stage("done");
@@ -110,6 +112,7 @@ export async function runAnalysis({ fileName, buffer, onStage, signal }: RunAnal
           useVision
             ? { kind: "pdf", fileName: safeName, pdfBase64: buffer.toString("base64"), userMessage: VISION_USER_MESSAGE }
             : { kind: "text", userMessage: buildUserMessage(content.text, []) },
+          mode,
           signal,
         );
       } catch (err) {
@@ -126,6 +129,7 @@ export async function runAnalysis({ fileName, buffer, onStage, signal }: RunAnal
       textNumbers: extractNumbers(textForVerification),
       extraLimitations,
       visionMode: useVision,
+      mode,
     });
 
     const document: DocumentInfo = {
@@ -146,6 +150,7 @@ export async function runAnalysis({ fileName, buffer, onStage, signal }: RunAnal
       document,
       meta: {
         model: ai.model,
+        mode,
         mock: cfg.mockAi,
         cached: false,
         durationMs: Date.now() - started,

@@ -58,6 +58,15 @@ export const RawAnalysisSchema = z.object({
       source: nullableString,
     }),
   ),
+  actionItems: z.array(
+    z.object({
+      task: z.string(),
+      owner: nullableString,
+      deadline: nullableString,
+      priority: z.enum(["alta", "media", "baja"]),
+      source: nullableString,
+    }),
+  ),
   conclusions: z.array(z.string()),
   limitations: z.array(z.string()),
   informationSufficient: z.boolean(),
@@ -115,6 +124,9 @@ export const ANALYSIS_JSON_SCHEMA = obj({
       source: NS,
     }),
   ),
+  actionItems: arr(
+    obj({ task: S, owner: NS, deadline: NS, priority: { type: "string", enum: ["alta", "media", "baja"] }, source: NS }),
+  ),
   conclusions: arr(S),
   limitations: arr(S),
   informationSufficient: B,
@@ -127,6 +139,7 @@ export const LIMITS = {
   insights: 6,
   charts: 4,
   conclusions: 6,
+  actionItems: 12,
   limitations: 8,
   chartPoints: 40,
   chartSeries: 4,

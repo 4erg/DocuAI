@@ -97,6 +97,16 @@ describe("computeStatistics", () => {
     expect(statsToText(stats)).toContain("Datasets calculados");
   });
 
+  it("no mezcla en un gráfico series de escalas muy distintas", async () => {
+    const doc = await extractDocument(sample("reporte-financiero.xlsx"), "xlsx", LIMITS);
+    const stats = computeStatistics(doc.tables);
+    const clientes = stats.datasets.filter((d) => d.source === "Hoja Clientes");
+    expect(clientes.length).toBe(2);
+    expect(clientes.every((d) => d.series.length === 1)).toBe(true);
+    const ventas = stats.datasets.find((d) => d.source === "Hoja Ventas" && d.series.length === 2)!;
+    expect(ventas.series.map((s) => s.label)).toEqual(["Ventas", "Costos"]);
+  });
+
   it("texto sin tablas no genera datasets", () => {
     const stats = computeStatistics([]);
     expect(stats.datasets).toHaveLength(0);

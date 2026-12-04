@@ -58,6 +58,16 @@ describe("runAnalysis (flujo completo en modo simulado)", () => {
     },
   );
 
+  it("el modo forma parte de la caché y del resultado", async () => {
+    const a = await runAnalysis({ fileName: "a.txt", buffer: sample("acta-reunion.txt"), mode: "actions" });
+    expect(a.meta.mode).toBe("actions");
+    expect(a.analysis.actionItems.length).toBeGreaterThan(0);
+    expect(a.analysis.findings).toHaveLength(0);
+    const b = await runAnalysis({ fileName: "a.txt", buffer: sample("acta-reunion.txt"), mode: "summary" });
+    expect(b.meta.cached).toBe(false);
+    expect(b.analysis.actionItems).toHaveLength(0);
+  });
+
   it("usa la caché para el mismo contenido", async () => {
     await runAnalysis({ fileName: "a.csv", buffer: sample("ventas-2025.csv") });
     const second = await runAnalysis({ fileName: "b.csv", buffer: sample("ventas-2025.csv") });

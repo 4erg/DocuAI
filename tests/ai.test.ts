@@ -23,6 +23,7 @@ const baseRaw: RawAnalysis = {
   metrics: [],
   insights: [],
   charts: [],
+  actionItems: [],
   conclusions: [],
   limitations: [],
   informationSufficient: true,
@@ -167,5 +168,47 @@ describe("errores de OpenAI (sin llamadas reales)", () => {
     const mapped = mapOpenAIError(err);
     expect(mapped.code).toBe(expected);
     expect(mapped.message).not.toMatch(/sk-/);
+  });
+});
+
+describe("modos de análisis", () => {
+  const full: RawAnalysis = {
+    ...baseRaw,
+    findings: [{ title: "H", description: "d", source: null, nature: "hecho" }],
+    metrics: [{ label: "M", value: 10, unit: null, formattedValue: "10", description: "", source: null }],
+    insights: [{ title: "I", description: "d", type: "neutral", source: null }],
+    actionItems: [{ task: "Responder en 24 horas", owner: null, deadline: "24 horas", priority: "alta", source: "Página 1" }],
+    conclusions: ["C"],
+  };
+
+  it("solo resumen descarta estadísticas, hallazgos y tareas", () => {
+    const r = postprocessAnalysis(full, { stats: null, textNumbers: [10], extraLimitations: [], mode: "summary" });
+    expect(r.keyPoints).toHaveLength(1);
+    expect(r.conclusions).toHaveLength(1);
+    expect(r.metrics).toHaveLength(0);
+    expect(r.findings).toHaveLength(0);
+    expect(r.insights).toHaveLength(0);
+    expect(r.actionItems).toHaveLength(0);
+    expect(r.hasStatistics).toBe(false);
+  });
+
+  it("tareas y acciones conserva actionItems", () => {
+    const r = postprocessAnalysis(full, { stats: null, textNumbers: [10], extraLimitations: [], mode: "actions" });
+    expect(r.actionItems).toEqual([{ task: "Responder en 24 horas", owner: null, deadline: "24 horas", priority: "alta", source: "Página 1" }]);
+    expect(r.metrics).toHaveLength(0);
+  });
+
+  it("automático conserva todas las secciones", () => {
+    const r = postprocessAnalysis(full, { stats: null, textNumbers: [10], extraLimitations: [] });
+    expect(r.findings).toHaveLength(1);
+    expect(r.metrics).toHaveLength(1);
+    expect(r.actionItems).toHaveLength(1);
+  });
+
+  it("cada modo agrega su instrucción al prompt de sistema", async () => {
+    const { buildInstructions } = await import("@/lib/prompts");
+    expect(buildInstructions("summary")).toContain("MODO: SOLO RESUMEN");
+    expect(buildInstructions("actions")).toContain("MODO: TAREAS Y ACCIONES");
+    expect(buildInstructions("auto")).toContain(SYSTEM_PROMPT);
   });
 });

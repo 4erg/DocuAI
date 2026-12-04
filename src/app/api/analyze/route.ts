@@ -1,6 +1,7 @@
 import { runAnalysis } from "@/lib/analyze";
 import { getConfig } from "@/lib/config";
 import { AppError, toAppError } from "@/lib/errors";
+import { parseMode, type AnalysisMode } from "@/lib/modes";
 import { acquireSlot, enforceAnalyzeRateLimit, getClientIp, isRequestAuthorized } from "@/lib/security";
 import type { AnalyzeStreamEvent } from "@/types/analysis";
 
@@ -53,8 +54,10 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   let file: File;
+  let mode: AnalysisMode;
   try {
     const form = await request.formData();
+    mode = parseMode(form.get("mode"));
     const value = form.get("file");
     if (!(value instanceof File)) throw new AppError("NO_FILE", "No se recibió ningún archivo.");
     if (value.size > maxBytes) {
@@ -86,6 +89,7 @@ export async function POST(request: Request): Promise<Response> {
         const result = await runAnalysis({
           fileName: file.name,
           buffer,
+          mode,
           signal: abort.signal,
           onStage: (stage) => send({ type: "stage", stage }),
         });
@@ -93,6 +97,7 @@ export async function POST(request: Request): Promise<Response> {
         logEvent({
           event: "analysis_ok",
           fileType: result.document.fileType,
+          mode,
           sizeBytes: result.document.sizeBytes,
           durationMs: Date.now() - started,
           mock: result.meta.mock,

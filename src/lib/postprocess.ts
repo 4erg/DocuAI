@@ -1,4 +1,5 @@
 import type { AnalysisResult, Chart, ChartType, Metric } from "@/types/analysis";
+import { MODE_SECTIONS, type AnalysisMode } from "./modes";
 import { LIMITS, type RawAnalysis } from "./schema";
 import { parseNumberLike, round, type Dataset, type StatsBundle } from "./statistics";
 
@@ -107,12 +108,15 @@ export interface PostprocessContext {
   extraLimitations: string[];
   /** En lectura visual (PDF escaneado) no hay texto para verificar cifras. */
   visionMode?: boolean;
+  /** Modo de análisis: las secciones no incluidas en el modo se vacían. */
+  mode?: AnalysisMode;
 }
 
 export function postprocessAnalysis(raw: RawAnalysis, ctx: PostprocessContext): AnalysisResult {
   const known = [...new Set<number>([...(ctx.stats?.knownNumbers ?? []), ...ctx.textNumbers])];
   const datasets = new Map((ctx.stats?.datasets ?? []).map((d) => [d.id, d]));
   const limitations = cleanList(raw.limitations, LIMITS.limitations);
+  const allowed = new Set(MODE_SECTIONS[ctx.mode ?? "auto"]);
 
   // ---- Métricas ----
   const metrics: Metric[] = raw.metrics
@@ -127,7 +131,7 @@ export function postprocessAnalysis(raw: RawAnalysis, ctx: PostprocessContext): 
       source: cleanNullable(m.source),
       verified: !ctx.visionMode && isKnownNumber(m.value, known),
     }));
-  if (metrics.some((m) => !m.verified)) {
+  if (allowed.has("metrics") && metrics.some((m) => !m.verified)) {
     limitations.push(
       ctx.visionMode
         ? "Las cifras provienen de una lectura visual del documento y deben verificarse."
@@ -177,11 +181,15 @@ export function postprocessAnalysis(raw: RawAnalysis, ctx: PostprocessContext): 
     const chart = datasetToChart(pseudo, c.title, c.description, c.type, charts.length);
     charts.push({ ...chart, origin: "documento", source: cleanNullable(c.source) });
   }
-  if (droppedCharts > 0) {
+  if (allowed.has("charts") && droppedCharts > 0) {
     limitations.push("Se omitieron gráficos cuyos datos no pudieron verificarse contra el documento.");
   }
 
   limitations.push(...ctx.extraLimitations);
+
+  const keep = <T,>(key: Parameters<typeof allowed.has>[0], list: T[]): T[] => (allowed.has(key) ? list : []);
+  const finalMetrics = keep("metrics", metrics);
+  const finalCharts = keep("charts", charts);
 
   return {
     title: clean(raw.title, 200) || "Documento analizado",
@@ -190,23 +198,33 @@ export function postprocessAnalysis(raw: RawAnalysis, ctx: PostprocessContext): 
     topic: clean(raw.topic, 300),
     summary: clean(raw.summary),
     executiveSummary: clean(raw.executiveSummary),
-    keyPoints: cleanList(raw.keyPoints, LIMITS.keyPoints),
-    findings: raw.findings.slice(0, LIMITS.findings).map((f) => ({
+    keyPoints: keep("keyPoints", cleanList(raw.keyPoints, LIMITS.keyPoints)),
+    findings: keep("findings", raw.findings).slice(0, LIMITS.findings).map((f) => ({
       title: clean(f.title, 200),
       description: clean(f.description, 1000),
       source: cleanNullable(f.source),
       nature: f.nature,
     })),
-    hasStatistics: metrics.length > 0 || charts.length > 0,
-    metrics,
-    insights: raw.insights.slice(0, LIMITS.insights).map((i) => ({
+    hasStatistics: finalMetrics.length > 0 || finalCharts.length > 0,
+    metrics: finalMetrics,
+    insights: keep("insights", raw.insights).slice(0, LIMITS.insights).map((i) => ({
       title: clean(i.title, 200),
       description: clean(i.description, 1000),
       type: i.type,
       source: cleanNullable(i.source),
     })),
-    charts,
-    conclusions: cleanList(raw.conclusions, LIMITS.conclusions),
+    charts: finalCharts,
+    actionItems: keep("actionItems", raw.actionItems)
+      .filter((t) => clean(t.task))
+      .slice(0, LIMITS.actionItems)
+      .map((t) => ({
+        task: clean(t.task, 500),
+        owner: cleanNullable(t.owner, 120),
+        deadline: cleanNullable(t.deadline, 120),
+        priority: t.priority,
+        source: cleanNullable(t.source),
+      })),
+    conclusions: keep("conclusions", cleanList(raw.conclusions, LIMITS.conclusions)),
     limitations: [...new Set(limitations)].slice(0, LIMITS.limitations + 4),
     informationSufficient: raw.informationSufficient,
   };

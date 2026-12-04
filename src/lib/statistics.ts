@@ -320,11 +320,9 @@ export function computeStatistics(tables: ExtractedTable[]): StatsBundle {
     // ---- Datasets para gráficos ----
     const numericCols = columns.filter((c) => c.numeric && (c.kind === "number" || c.kind === "currency" || c.kind === "percent"));
     const perTable: Dataset[] = [];
-    // Agrupa columnas numéricas compatibles (mismo tipo/unidad) hasta 3 por gráfico.
-    const groupNumeric = () => {
-      const first = numericCols[0];
-      return first ? numericCols.filter((c) => c.kind === first.kind && c.unit === first.unit).slice(0, 3) : [];
-    };
+    // Grupos de columnas compatibles: mismo tipo/unidad y magnitud comparable (un solo eje, sin escalas mezcladas).
+    const numericGroups = groupCompatible(numericCols);
+    const groupNumeric = () => numericGroups[0] ?? [];
 
     if (dateCol >= 0 && numericCols.length) {
       const ds = timeSeriesDataset(table, cols[dateCol].dates, groupNumeric(), cols);
@@ -335,15 +333,8 @@ export function computeStatistics(tables: ExtractedTable[]): StatsBundle {
     for (const cat of categoryCols) {
       if (perTable.length >= MAX_DATASETS_PER_TABLE) break;
       if (numericCols.length) {
-        // Un dataset por cada grupo de unidad distinta (p. ej. montos y porcentajes por separado).
-        const groups = new Map<string, ColumnStats[]>();
-        for (const c of numericCols) {
-          const key = `${c.kind}|${c.unit ?? ""}`;
-          const g = groups.get(key) ?? [];
-          if (g.length < 3) g.push(c);
-          groups.set(key, g);
-        }
-        for (const group of groups.values()) {
+        // Un dataset por cada grupo compatible (p. ej. montos y porcentajes por separado).
+        for (const group of numericGroups) {
           if (perTable.length >= MAX_DATASETS_PER_TABLE) break;
           const ds = categoryDataset(table, cat, group, cols);
           if (ds) perTable.push(ds);
@@ -370,6 +361,29 @@ export function computeStatistics(tables: ExtractedTable[]): StatsBundle {
   const finalDatasets = datasets.slice(0, MAX_DATASETS).map((d, i) => ({ ...d, id: `ds${i + 1}` }));
   for (const d of finalDatasets) d.series.forEach((s) => s.values.forEach(addKnown));
   return { tables: tableStats, datasets: finalDatasets, knownNumbers: [...known] };
+}
+
+/** Magnitud máxima permitida entre series de un mismo gráfico. */
+const MAX_SCALE_RATIO = 20;
+
+function magnitude(c: ColumnStats): number {
+  const n = c.numeric!;
+  return Math.max(Math.abs(n.max), Math.abs(n.min), 1e-9);
+}
+
+/** Agrupa columnas numéricas por tipo/unidad y magnitud comparable (máx. 3 por grupo). */
+export function groupCompatible(cols: ColumnStats[]): ColumnStats[][] {
+  const groups: ColumnStats[][] = [];
+  for (const c of cols) {
+    const target = groups.find((g) => {
+      if (g.length >= 3 || g[0].kind !== c.kind || g[0].unit !== c.unit) return false;
+      const mags = [...g, c].map(magnitude);
+      return Math.max(...mags) / Math.min(...mags) <= MAX_SCALE_RATIO;
+    });
+    if (target) target.push(c);
+    else groups.push([c]);
+  }
+  return groups;
 }
 
 function countBy(labels: string[]): Array<{ value: string; count: number }> {

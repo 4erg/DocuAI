@@ -2,7 +2,8 @@ import "server-only";
 import OpenAI from "openai";
 import { getConfig } from "./config";
 import { AppError } from "./errors";
-import { SYSTEM_PROMPT } from "./prompts";
+import type { AnalysisMode } from "./modes";
+import { buildInstructions } from "./prompts";
 import { ANALYSIS_JSON_SCHEMA, RawAnalysisSchema, type RawAnalysis } from "./schema";
 
 /**
@@ -39,7 +40,7 @@ function getClient(): OpenAI {
   return client;
 }
 
-export async function callOpenAI(input: AiInput, signal?: AbortSignal): Promise<AiCallResult> {
+export async function callOpenAI(input: AiInput, mode: AnalysisMode, signal?: AbortSignal): Promise<AiCallResult> {
   const cfg = getConfig();
   const openai = getClient();
 
@@ -56,7 +57,7 @@ export async function callOpenAI(input: AiInput, signal?: AbortSignal): Promise<
     response = await openai.responses.create(
       {
         model: cfg.openaiModel,
-        instructions: SYSTEM_PROMPT,
+        instructions: buildInstructions(mode),
         input: [{ role: "user", content }],
         max_output_tokens: cfg.maxOutputTokens,
         store: false,

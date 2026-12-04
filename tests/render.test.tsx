@@ -45,22 +45,23 @@ const response: AnalysisResponse = {
     metrics: [{ label: "Ventas", value: 99500, unit: "S/", formattedValue: "S/ 99,500", description: "Total", source: "Hoja Ventas", verified: false }],
     insights: [{ title: "Crecimiento", description: "Sube", type: "positive", source: null }],
     charts: [chart("bar")],
+    actionItems: [{ task: "Enviar el informe", owner: "Finanzas", deadline: "30 de abril", priority: "alta", source: "Página 2" }],
     conclusions: ["Conclusión"],
     limitations: ["Limitación"],
     informationSufficient: true,
   },
   document: { fileName: "r.xlsx", fileType: "xlsx", sizeBytes: 2048, sheets: ["Ventas"], characters: 0, tablesDetected: 1, truncated: false, usedVision: false },
-  meta: { model: "simulado", mock: true, cached: false, durationMs: 1200, generatedAt: new Date().toISOString() },
+  meta: { model: "simulado", mode: "auto", mock: true, cached: false, durationMs: 1200, generatedAt: new Date().toISOString() },
 };
 
 describe("renderizado de resultados", () => {
   it("muestra todas las secciones y escapa HTML del modelo", () => {
     const html = renderToString(
       <TooltipProvider>
-        <AnalysisResults result={response} onReset={() => {}} />
+        <AnalysisResults result={response} onReset={() => {}} onReanalyze={() => {}} />
       </TooltipProvider>,
     );
-    for (const s of ["Resumen ejecutivo", "Puntos clave", "Indicadores", "Insights y hallazgos", "Conclusiones", "Limitaciones del análisis", "Simulado", "Verificar"]) {
+    for (const s of ["Resumen", "Puntos clave", "Tareas y acciones", "Enviar el informe", "30 de abril", "Indicadores", "Insights y hallazgos", "Conclusiones", "Limitaciones del análisis", "Simulado", "Verificar", "Exportar", "Analizar con otro modo", "Automático"]) {
       expect(html).toContain(s);
     }
     expect(html).not.toContain("<b>financiero</b>");
@@ -83,5 +84,7 @@ describe("renderizado de resultados", () => {
     expect(md).toContain("# Reporte \\<b\\>financiero\\</b\\>");
     expect(md).toContain("## Indicadores");
     expect(md).toContain("(verificar)");
+    expect(md).toContain("- [ ] Enviar el informe");
+    expect(md).toContain("Modo de análisis:** Automático");
   });
 });

@@ -1,3 +1,5 @@
+import type { AnalysisMode } from "@/lib/modes";
+
 /**
  * Tipos compartidos entre servidor y cliente. No contienen secretos.
  */
@@ -53,6 +55,14 @@ export interface Chart {
   unit: string | null;
 }
 
+export interface ActionItem {
+  task: string;
+  owner: string | null;
+  deadline: string | null;
+  priority: "alta" | "media" | "baja";
+  source: string | null;
+}
+
 export interface DocumentInfo {
   fileName: string;
   fileType: SupportedFileType;
@@ -79,6 +89,7 @@ export interface AnalysisResult {
   metrics: Metric[];
   insights: Insight[];
   charts: Chart[];
+  actionItems: ActionItem[];
   conclusions: string[];
   limitations: string[];
   informationSufficient: boolean;
@@ -89,6 +100,7 @@ export interface AnalysisResponse {
   document: DocumentInfo;
   meta: {
     model: string;
+    mode: AnalysisMode;
     mock: boolean;
     cached: boolean;
     durationMs: number;
