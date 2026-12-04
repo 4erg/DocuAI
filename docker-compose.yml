@@ -1,0 +1,32 @@
+services:
+  docuai:
+    build:
+      context: .
+    image: docuai:latest
+    container_name: docuai
+    restart: unless-stopped
+    # Variables desde .env (copiar .env.example a .env). Si no existe, la app arranca sin IA configurada.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    # Endurecimiento del contenedor
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
