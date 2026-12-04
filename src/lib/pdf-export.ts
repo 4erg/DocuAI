@@ -369,6 +369,10 @@ async function svgToPng(svg: SVGSVGElement, scale = 2): Promise<{ dataUrl: strin
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const src = [svg, ...svg.querySelectorAll("*")];
   const dst = [clone, ...clone.querySelectorAll("*")];
+  // El PDF siempre es claro: se resuelven los colores con el tema claro aunque la página esté en oscuro.
+  // Es síncrono, así que el navegador no llega a pintar el cambio.
+  const hadLight = svg.classList.contains("theme-light");
+  svg.classList.add("theme-light");
   src.forEach((el, i) => {
     const cs = getComputedStyle(el);
     const target = dst[i] as Element;
@@ -377,6 +381,7 @@ async function svgToPng(svg: SVGSVGElement, scale = 2): Promise<{ dataUrl: strin
       if (v) target.setAttribute(p, v);
     });
   });
+  if (!hadLight) svg.classList.remove("theme-light");
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(rect.width));
   clone.setAttribute("height", String(rect.height));

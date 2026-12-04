@@ -48,7 +48,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+:root,
+.theme-light {
+  color-scheme: light;
   --background: oklch(0.968 0.006 255);
   --foreground: oklch(0.21 0.03 264);
   --card: oklch(1 0 0);
@@ -88,37 +90,42 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  color-scheme: dark;
+  --background: oklch(0.165 0.014 262);
+  --foreground: oklch(0.955 0.006 255);
+  --card: oklch(0.212 0.018 262);
+  --card-foreground: oklch(0.955 0.006 255);
+  --popover: oklch(0.235 0.02 262);
+  --popover-foreground: oklch(0.955 0.006 255);
+  --primary: oklch(0.66 0.17 258);
+  --primary-foreground: oklch(0.16 0.03 262);
+  --secondary: oklch(0.265 0.02 262);
+  --secondary-foreground: oklch(0.93 0.01 255);
+  --muted: oklch(0.255 0.018 262);
+  --muted-foreground: oklch(0.72 0.02 258);
+  --accent: oklch(0.29 0.045 262);
+  --accent-foreground: oklch(0.87 0.07 258);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.66 0.17 258);
+  /* Mismos 8 tonos escalonados para fondo oscuro (validados contra #1a1f2b) */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+  --sidebar: oklch(0.212 0.018 262);
+  --sidebar-foreground: oklch(0.955 0.006 255);
+  --sidebar-primary: oklch(0.66 0.17 258);
+  --sidebar-primary-foreground: oklch(0.16 0.03 262);
+  --sidebar-accent: oklch(0.265 0.02 262);
+  --sidebar-accent-foreground: oklch(0.955 0.006 255);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.66 0.17 258);
 }
 
 @layer base {
@@ -140,6 +147,11 @@
 .app-backdrop {
   background:
     radial-gradient(60rem 30rem at 50% -10rem, oklch(0.93 0.05 255 / 0.7), transparent 70%),
+    var(--background);
+}
+.dark .app-backdrop {
+  background:
+    radial-gradient(60rem 30rem at 50% -10rem, oklch(0.32 0.08 262 / 0.45), transparent 70%),
     var(--background);
 }
 

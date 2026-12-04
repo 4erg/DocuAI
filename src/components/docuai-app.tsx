@@ -199,7 +199,7 @@ export function DocuAiApp({ settings, initiallyAuthorized }: { settings: PublicA
 
             <section className="no-print overflow-hidden rounded-2xl border bg-card shadow-sm" aria-label="Nuevo análisis">
               {settings.mock && (
-                <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-sm text-amber-900">
+                <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                   <AlertCircle className="size-4 shrink-0" aria-hidden />
                   <span>
                     <strong className="font-medium">Modo simulado activo:</strong> resultados generados localmente sin IA, sin consumo de la API.

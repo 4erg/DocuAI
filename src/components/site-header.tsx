@@ -2,6 +2,7 @@
 
 import { FileText, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function SiteHeader({ mock, showLogout, onLogout }: { mock: boolean; showLogout: boolean; onLogout: () => void }) {
   const logout = async () => {
@@ -26,6 +27,7 @@ export function SiteHeader({ mock, showLogout, onLogout }: { mock: boolean; show
           <span className="rounded-full border bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
             {mock ? "Modo simulado" : "Powered by OpenAI"}
           </span>
+          <ThemeToggle />
           {showLogout && (
             <Button variant="ghost" size="icon-sm" onClick={logout} aria-label="Cerrar sesión" className="no-print">
               <LogOut />

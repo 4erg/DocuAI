@@ -81,7 +81,7 @@ function SidebarAction({ icon: Icon, label, onClick, active, strong }: { icon: I
       onClick={onClick}
       className={cn(
         "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40",
-        active && "text-emerald-700",
+        active && "text-emerald-700 dark:text-emerald-400",
         strong && "font-medium text-primary",
       )}
     >
@@ -92,16 +92,16 @@ function SidebarAction({ icon: Icon, label, onClick, active, strong }: { icon: I
 }
 
 const INSIGHT_STYLE: Record<Insight["type"], { icon: IconType; className: string; label: string }> = {
-  positive: { icon: TrendingUp, className: "text-emerald-700 bg-emerald-50", label: "Positivo" },
-  negative: { icon: TrendingDown, className: "text-red-700 bg-red-50", label: "Negativo" },
-  warning: { icon: AlertTriangle, className: "text-amber-700 bg-amber-50", label: "Atención" },
-  neutral: { icon: Info, className: "text-slate-700 bg-slate-100", label: "Neutral" },
+  positive: { icon: TrendingUp, className: "text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-500/15", label: "Positivo" },
+  negative: { icon: TrendingDown, className: "text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-500/15", label: "Negativo" },
+  warning: { icon: AlertTriangle, className: "text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-500/15", label: "Atención" },
+  neutral: { icon: Info, className: "text-slate-700 bg-slate-100 dark:text-slate-300 dark:bg-slate-500/20", label: "Neutral" },
 };
 
 const PRIORITY_STYLE: Record<ActionItem["priority"], string> = {
-  alta: "bg-red-50 text-red-700 border-red-200",
-  media: "bg-amber-50 text-amber-800 border-amber-200",
-  baja: "bg-slate-100 text-slate-700 border-slate-200",
+  alta: "bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30",
+  media: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+  baja: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-500/20 dark:text-slate-300 dark:border-slate-500/30",
 };
 
 // ---------------------------------------------------------------------------
@@ -187,7 +187,7 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
               <Printer />
             </Button>
           </div>
-          {meta.mock && <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">Simulado</Badge>}
+          {meta.mock && <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">Simulado</Badge>}
           {meta.cached && <Badge variant="secondary">Desde caché</Badge>}
         </div>
       </div>
@@ -213,7 +213,7 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
               {d.fileName} · {FILE_TYPE_LABEL[d.fileType]} · {formatBytes(d.sizeBytes)} · {extent} · {new Date(meta.generatedAt).toLocaleString("es")}
             </p>
             {!a.informationSufficient && (
-              <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 La información disponible en el documento es insuficiente para un análisis completo en este modo.
               </p>
@@ -276,7 +276,7 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
                       {!m.verified && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <span className="cursor-help rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800" tabIndex={0}>
+                            <span className="cursor-help rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" tabIndex={0}>
                               Verificar
                             </span>
                           </TooltipTrigger>
