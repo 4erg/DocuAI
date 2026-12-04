@@ -82,7 +82,7 @@ export function AnalysisChart({ chart }: { chart: Chart }) {
 
   const common = {
     data: chart.data,
-    margin: { top: 8, right: 12, left: 4, bottom: many ? 36 : 8 },
+    margin: { top: 8, right: 24, left: 4, bottom: many ? 36 : 8 },
   };
   const xAxis = (
     <XAxis

@@ -18,6 +18,7 @@ export async function parsePdf(buf: Buffer, limits: ParserLimits): Promise<Extra
       // Endurecimiento: sin fuentes del sistema; errores no bloqueantes.
       useSystemFonts: false,
       stopAtErrors: false,
+      verbosity: 0,
     });
   } catch (err) {
     const name = (err as { name?: string })?.name ?? "";

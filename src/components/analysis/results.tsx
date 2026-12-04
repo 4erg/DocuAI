@@ -13,8 +13,10 @@ import {
   FileSearch,
   Gauge,
   Info,
+  FileText,
   Lightbulb,
   ListChecks,
+  Loader2,
   ListTodo,
   Printer,
   Sparkles,
@@ -68,7 +70,11 @@ function SourceTag({ source }: { source: string | null }) {
   return <span className="ml-1 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{source}</span>;
 }
 
-function SidebarAction({ icon: Icon, label, onClick, active }: { icon: IconType; label: string; onClick: () => void; active?: boolean }) {
+function Spinner({ className }: { className?: string }) {
+  return <Loader2 className={cn(className, "animate-spin")} />;
+}
+
+function SidebarAction({ icon: Icon, label, onClick, active, strong }: { icon: IconType; label: string; onClick: () => void; active?: boolean; strong?: boolean }) {
   return (
     <button
       type="button"
@@ -76,9 +82,10 @@ function SidebarAction({ icon: Icon, label, onClick, active }: { icon: IconType;
       className={cn(
         "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40",
         active && "text-emerald-700",
+        strong && "font-medium text-primary",
       )}
     >
-      <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <Icon className={cn("size-4 shrink-0", strong ? "text-primary" : "text-muted-foreground")} aria-hidden />
       {label}
     </button>
   );
@@ -111,7 +118,20 @@ interface ResultsProps {
 export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) {
   const { analysis: a, document: d, meta } = result;
   const [copied, setCopied] = useState(false);
+  const [pdfState, setPdfState] = useState<"idle" | "working" | "error">("idle");
   const name = baseName(d.fileName);
+
+  const downloadPdf = async () => {
+    if (pdfState === "working") return;
+    setPdfState("working");
+    try {
+      const { downloadAnalysisPdf } = await import("@/lib/pdf-export");
+      await downloadAnalysisPdf(result, `${name}.pdf`);
+      setPdfState("idle");
+    } catch {
+      setPdfState("error");
+    }
+  };
   const ModeIcon = MODE_ICONS[meta.mode] ?? Sparkles;
 
   const copySummary = async () => {
@@ -154,6 +174,9 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
         <div className="flex items-center gap-1">
           {/* Acciones compactas en móvil (en escritorio están en la barra lateral) */}
           <div className="flex items-center gap-0.5 lg:hidden">
+            <Button variant="ghost" size="icon-sm" onClick={downloadPdf} disabled={pdfState === "working"} aria-label="Descargar PDF">
+              {pdfState === "working" ? <Loader2 className="animate-spin" /> : <FileText />}
+            </Button>
             <Button variant="ghost" size="icon-sm" onClick={copySummary} aria-label="Copiar resumen">
               {copied ? <Check /> : <ClipboardCopy />}
             </Button>
@@ -271,7 +294,7 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
             <Section id="graficos" icon={BarChart3} title="Gráficos" count={a.charts.length}>
               <div className={cn("grid gap-4", a.charts.length > 1 && "xl:grid-cols-2")}>
                 {a.charts.map((c) => (
-                  <figure key={c.id} className="print-break-avoid rounded-xl border p-4">
+                  <figure key={c.id} data-chart-id={c.id} className="print-break-avoid rounded-xl border p-4">
                     <figcaption className="mb-1">
                       <p className="text-sm font-medium text-foreground">{c.title}</p>
                       {c.description && <p className="text-xs text-muted-foreground">{c.description}</p>}
@@ -367,10 +390,16 @@ export function AnalysisResults({ result, onReset, onReanalyze }: ResultsProps) 
           <Panel className="pb-2">
             <PanelTitle>Exportar</PanelTitle>
             <div className="px-1.5">
+              <SidebarAction
+                icon={pdfState === "working" ? Spinner : FileText}
+                label={pdfState === "working" ? "Generando PDF…" : pdfState === "error" ? "Error al generar PDF · reintentar" : "Descargar PDF"}
+                onClick={downloadPdf}
+                strong
+              />
               <SidebarAction icon={copied ? Check : ClipboardCopy} label={copied ? "Resumen copiado" : "Copiar resumen"} onClick={copySummary} active={copied} />
               <SidebarAction icon={FileDown} label="Descargar Markdown" onClick={() => downloadText(analysisToMarkdown(result), `${name}.md`, "text/markdown")} />
               <SidebarAction icon={FileJson} label="Descargar JSON" onClick={() => downloadText(JSON.stringify(result, null, 2), `${name}.json`, "application/json")} />
-              <SidebarAction icon={Printer} label="Imprimir / Guardar PDF" onClick={() => window.print()} />
+              <SidebarAction icon={Printer} label="Imprimir" onClick={() => window.print()} />
             </div>
           </Panel>
 
